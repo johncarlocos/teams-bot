@@ -105,7 +105,15 @@ app.on("message", async (context) => {
     // -----------------------------
     // Ask OpenAI
     // -----------------------------
-    const aiReply = await askAI(text);
+    const aiReply = await askAI({
+      userMessage: text,
+
+      // Phase 1 (initial): static placeholders
+      projectState: "Project is in initial PoC phase.",
+      teamRoles: "User is a team member.",
+      rules: "Provide clear, structured updates. Follow project rules.",
+      recentMemory: "No recent memory available.",
+    });
 
     // -----------------------------
     // Send response

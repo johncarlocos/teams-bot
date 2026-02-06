@@ -1,31 +1,39 @@
+// src/openai.ts
 import OpenAI from "openai";
 import "dotenv/config";
+import { buildSystemPrompt } from "./prompt";
 
 const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY!,
 });
 
-export async function askAI(userMessage: string): Promise<string> {
+export async function askAI(input: {
+  userMessage: string;
+  projectState?: string;
+  teamRoles?: string;
+  rules?: string;
+  recentMemory?: string;
+}) {
+  const systemPrompt = buildSystemPrompt({
+    projectState: input.projectState,
+    teamRoles: input.teamRoles,
+    rules: input.rules,
+    recentMemory: input.recentMemory,
+  });
+
   const response = await client.responses.create({
-    model: process.env.AI_MODEL || "gpt-5.2",
+    model: process.env.AI_MODEL!,
     input: [
       {
         role: "system",
-        content: "You are a disciplined AI project manager. Be calm, firm, and structured."
+        content: systemPrompt,
       },
       {
         role: "user",
-        content: userMessage
-      }
+        content: input.userMessage,
+      },
     ],
   });
 
-  // Extract text safely
-  const output = response.output_text;
-
-  if (!output) {
-    return "⚠️ No response generated.";
-  }
-
-  return output;
+  return response.output_text || "No response generated.";
 }
