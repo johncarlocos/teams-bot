@@ -14,26 +14,27 @@ export async function askAI(input: {
   rules?: string;
   recentMemory?: string;
 }) {
-  const systemPrompt = buildSystemPrompt({
-    projectState: input.projectState,
-    teamRoles: input.teamRoles,
-    rules: input.rules,
-    recentMemory: input.recentMemory,
-  });
+  try {
+    const systemPrompt = buildSystemPrompt({
+      projectState: input.projectState,
+      teamRoles: input.teamRoles,
+      rules: input.rules,
+      recentMemory: input.recentMemory,
+    });
 
-  const response = await client.responses.create({
-    model: process.env.AI_MODEL!,
-    input: [
-      {
-        role: "system",
-        content: systemPrompt,
-      },
-      {
-        role: "user",
-        content: input.userMessage,
-      },
-    ],
-  });
+    const model = process.env.AI_MODEL || "gpt-4.1-mini";
 
-  return response.output_text || "No response generated.";
+    const response = await client.responses.create({
+      model,
+      input: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: input.userMessage },
+      ],
+    });
+
+    return response.output_text || "(empty response)";
+  } catch (err) {
+    console.error("OPENAI ERROR:", err);
+    throw err;
+  }
 }

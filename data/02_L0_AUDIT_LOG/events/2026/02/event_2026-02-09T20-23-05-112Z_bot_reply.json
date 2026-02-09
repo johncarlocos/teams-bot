@@ -1,0 +1,11 @@
+{
+  "id": "2026-02-09T20-23-05-112Z",
+  "ts": "2026-02-09T20:23:05.112Z",
+  "type": "bot_reply",
+  "conversationId": "1846a22a-e23e-4ef8-a6d4-fb8d00d186a2",
+  "from": {
+    "name": "Bot"
+  },
+  "text": "I’m the AI Project Manager for this Microsoft Teams group chat. I’ll facilitate the PoC project by driving clear status updates, surfacing blockers, and confirming owners/deliverables/dates so we keep momentum.\n\n- Yesterday:\n- Today:\n- Blockers:\n\nNext actions:\n- Share your status in the format above.  \nOwner: You",
+  "model": "gpt-5.2"
+}

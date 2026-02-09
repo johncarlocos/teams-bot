@@ -1,0 +1,11 @@
+{
+  "id": "2026-02-09T20-07-28-686Z",
+  "ts": "2026-02-09T20:07:28.686Z",
+  "type": "user_message",
+  "conversationId": "1846a22a-e23e-4ef8-a6d4-fb8d00d186a2",
+  "from": {
+    "name": "Alex Wilber",
+    "aadObjectId": "00000000-0000-0000-0000-0000000000020"
+  },
+  "text": "now"
+}
