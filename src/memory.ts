@@ -109,3 +109,12 @@ export async function listRecentL0Files(conversationId: string, limit = 5) {
   const last = events.slice(Math.max(0, events.length - limit));
   return last.map((e) => `event_${e.id}_${e.type}.json @ ${e.ts}`);
 }
+
+export function filterByTime(
+  events: L0Event[],
+  maxDays: number
+): L0Event[] {
+  const cutoff = Date.now() - maxDays * 24 * 60 * 60 * 1000;
+  return events.filter(e => new Date(e.ts).getTime() >= cutoff);
+}
+

@@ -3,11 +3,23 @@ import { App } from "@microsoft/teams.apps";
 import { LocalStorage } from "@microsoft/teams.common";
 import config from "./config";
 import { ManagedIdentityCredential } from "@azure/identity";
+
 import { askAI } from "./src/openai";
-import { appendL0Event } from "./src/memory";
+import {
+  appendL0Event,
+  readRecentL0Events,
+  formatRecentMemory,
+  filterByTime,
+} from "./src/memory";
 
 // -----------------------------
-// Storage for conversation state
+// Memory policy (Phase 1)
+// -----------------------------
+const MEMORY_MAX_ENTRIES = 10; // last N messages
+const MEMORY_MAX_DAYS = 2;     // last X days
+
+// -----------------------------
+// Storage for local counters only
 // -----------------------------
 const storage = new LocalStorage();
 
@@ -55,27 +67,44 @@ const getConversationState = (conversationId: string): ConversationState => {
 // ===================================================
 app.on("message", async (context) => {
   const activity = context.activity;
-  const text: string = stripMentionsText(activity).trim();
+  const text = stripMentionsText(activity).trim();
   const conversationId = activity.conversation.id;
+  const fromName = activity.from?.name;
 
   if (!text) {
     await context.send("Please mention me with a message.");
     return;
   }
 
+  // Local counter (not memory)
   const state = getConversationState(conversationId);
   state.count++;
 
+  let recentMemory = "No prior messages in scope.";
   let aiReply = "";
 
   try {
-    // --- AI FIRST (critical) ---
+    // -------------------------------------------------
+    // 1) READ L0 MEMORY (auto memory)
+    // -------------------------------------------------
+    const rawEvents = await readRecentL0Events(
+      conversationId,
+      MEMORY_MAX_ENTRIES * 2
+    );
+
+    const timeFiltered = filterByTime(rawEvents, MEMORY_MAX_DAYS);
+    const limited = timeFiltered.slice(-MEMORY_MAX_ENTRIES);
+    recentMemory = formatRecentMemory(limited);
+
+    // -------------------------------------------------
+    // 2) ASK AI (with memory)
+    // -------------------------------------------------
     aiReply = await askAI({
       userMessage: text,
       projectState: "Project is in initial PoC phase.",
       teamRoles: "User is a team member.",
       rules: "Provide clear, structured updates. Follow project rules.",
-      recentMemory: "No recent memory available.",
+      recentMemory,
     });
 
     await context.send(aiReply);
@@ -86,12 +115,14 @@ app.on("message", async (context) => {
     return;
   }
 
-  // --- L0 LOGGING AFTER RESPONSE (fire-and-forget) ---
+  // -------------------------------------------------
+  // 3) WRITE L0 EVENTS (audit log)
+  // -------------------------------------------------
   try {
     await appendL0Event({
       type: "user_message",
       conversationId,
-      from: { name: activity.from?.name },
+      from: { name: fromName },
       text,
     });
 
@@ -104,7 +135,7 @@ app.on("message", async (context) => {
     });
   } catch (logErr) {
     console.error("L0 LOGGING ERROR:", logErr);
-    // Do NOT block the bot response
+    // Do NOT block response
   }
 });
 
